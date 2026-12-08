@@ -643,7 +643,8 @@ class prov_parse:
         if query_time > (self.current.query_time + 60):
             self.summarize(query_time)
 
-    def load_prov_log(self, log_file, log_threshold=15625, time_start=0):
+    def load_prov_log(self, log_file, log_threshold=15625, time_start=0, exp_tag='0du', check_dotnxdomain=True):
+        print("Loading tag: " + exp_tag)
         nb_events = 0
         lth = log_threshold;
         t = []
@@ -664,7 +665,7 @@ class prov_parse:
                 print("Cannot parse:\n" + line + "\n")
                 parsed = False
             if parsed:
-                if x.filter(rr_types=['A', 'AAAA', 'HTTPS'], experiment=['0du'], query_delay=1000000000, check_dotnxdomain=True):
+                if x.filter(rr_types=['A', 'AAAA', 'HTTPS'], experiment=[exp_tag], query_delay=1000000000, check_dotnxdomain=check_dotnxdomain):
                     if x.resolver_AS == "" or x.resolver_cc == "":
                         x.set_resolver_AS(self.ip2a4, self.ip2a6, self.as_names)
                     if x.resolver_AS != 'AS0':
