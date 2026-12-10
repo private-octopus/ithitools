@@ -291,6 +291,10 @@ class rsv_log_line:
                            q_edns = q_edns[:-2]
                        except:
                            pass
+                elif len(parts) >= 10 and len(parts[-1]) == 2 and \
+                    parts[-1].isalpha() and parts[-2].isdigit():
+                    # newer logs end with "<AS> <CC>": not part of EDNS; set_resolver_AS uses the BGP tables instead
+                    q_edns = q_edns[:-2]
                 # parse the EDNS data
                 delimiter = " "
                 self.query_edns = delimiter.join(q_edns)

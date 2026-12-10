@@ -155,7 +155,7 @@ class prov_cc_as_rr_prov_uid:
 
     def add(self, query_time, resolver_IP, resolver_key=""):
         if query_time < self.first_time:
-            first_time = query_time;
+            self.first_time = query_time
             self.n_first = len(self.query_times)
         self.query_times.append(query_time)
         self.resolver_keys.append(resolver_key)
@@ -570,6 +570,7 @@ class prov_slice:
         if not key in self.cc_as:
             self.cc_as[key] = prov_cc_as_slice(query_cc, query_AS)
         self.cc_as[key].add_query(uid, query_time, query_ad_time, query_rr, prov, resolver_IP, resolver_key)
+        self.uids[uid] = True
 
     def add_slice(self, other):
         if self.query_time == 0:
@@ -666,8 +667,7 @@ class prov_parse:
                 parsed = False
             if parsed:
                 if x.filter(rr_types=['A', 'AAAA', 'HTTPS'], experiment=[exp_tag], query_delay=1000000000, check_dotnxdomain=check_dotnxdomain):
-                    if x.resolver_AS == "" or x.resolver_cc == "":
-                        x.set_resolver_AS(self.ip2a4, self.ip2a6, self.as_names)
+                    x.set_resolver_AS(self.ip2a4, self.ip2a6, self.as_names)
                     if x.resolver_AS != 'AS0':
                         seconds_in_day = int(x.query_ad_time) % (24*3600)
                         if seconds_in_day < 30 or \
@@ -686,6 +686,7 @@ class prov_parse:
                         sys.stdout.flush()
                         if lth < 1000000:
                             lth *= 2
+        F.close()
         return nb_events
 
     def get_summary_slice(self):

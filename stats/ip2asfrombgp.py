@@ -5,7 +5,7 @@
 # Start with a BGP table, then produce an ordered list of ip addresses.
 # Lookup will load this ordered list and answer the question.
 # Get the BGP table from https://bgp.potaroo.net/as6447/bgptable.txt (or other AS)
-# or if v6 https://bgp.potaroo.net/as6447/v6/bgptable.txt 
+# or if v6 https://bgp.potaroo.net/v6/as6447/bgptable.txt
 # Format: 1.0.0.0/24 147.28.7.2 3130 2914 13335
 #         subnet     next hop    as    as  as (owner of IP)
 # sometimes ">" before first line.
@@ -83,6 +83,7 @@ nb_parse_error = 0
 nb_bad_line = 0
 nb_ipv4 = 0
 nb_ipv6 = 0
+nb_default = 0
 
 ipdom = dict()
 
@@ -113,19 +114,23 @@ try:
                 ip_d_l = ipdom_line()
                 try:
                     subnet = ipaddress.ip_network(prefix)
-                    if subnet.version == 4:
-                        nb_ipv4 += 1
+                    if subnet.prefixlen == 0:
+                        # default route: no origin AS for the whole address space
+                        nb_default += 1
                     else:
-                        nb_ipv6 += 1
-                    ip_d_l.ip_first = subnet.network_address
-                    ip_d_l.ip_last = subnet.network_address + subnet.num_addresses - 1
-                    if len(ipdom) < 10:
-                        print(prefix + " = " + str(ip_d_l.ip_first) + " ... " + str(ip_d_l.ip_last))
-                    if parts[len(parts)-1].startswith("{"):
-                        ip_d_l.as_number = int(parts[len(parts)-2])
-                    else:
-                        ip_d_l.as_number = int(parts[len(parts)-1])
-                    ipdom[prefix] = ip_d_l
+                        if subnet.version == 4:
+                            nb_ipv4 += 1
+                        else:
+                            nb_ipv6 += 1
+                        ip_d_l.ip_first = subnet.network_address
+                        ip_d_l.ip_last = subnet.broadcast_address
+                        if len(ipdom) < 10:
+                            print(prefix + " = " + str(ip_d_l.ip_first) + " ... " + str(ip_d_l.ip_last))
+                        if parts[len(parts)-1].startswith("{"):
+                            ip_d_l.as_number = int(parts[len(parts)-2])
+                        else:
+                            ip_d_l.as_number = int(parts[len(parts)-1])
+                        ipdom[prefix] = ip_d_l
                 except Exception as e:
                     traceback.print_exc()
                     print("Got exception: " + str(e))
@@ -145,6 +150,7 @@ except:
 print("Entries: " + str(len(ipdom)))
 print("IPv4: " + str(nb_ipv4))
 print("IPv6: " + str(nb_ipv6))
+print("Default routes skipped: " + str(nb_default))
 print("Malformed: " + str(nb_malformed))
 print("Bad_prefix: " + str(nb_bad_prefix))
 print("Duplicates: " + str(nb_duplicates))
