@@ -2,8 +2,7 @@
 #
 # here's a sample record:
 #
-#
-# 1730419200.001728 client 172.68.246.89#37826: query: 0du-results-uf8c998ed-c233-a1ef2-s1730419189-i00000000-0.am.dotnxdomain.net. IN DS -ED () 1914810962 0
+# 1796430084.617538 client 190.219.202.233#29510: query: 0du-u5d58c769-c172-a4979-s1796430084-ibe8dfd54-0.am.dotnxdomain.net. IN A -E () 0 112 4485 18809 PA
 #
 # Field 1 - time the query was received by the auth server
 # Field 2 - the word "client"
@@ -27,14 +26,14 @@
 # 0di - dual stack, invalid DNSSEC signature
 # fdu - dual stack - always returns servfail response code
 # 
-# I suggest ignoring all else and just look at 0du and fdu entries
-# 
+# I suggest ignoring all else and just look at 0du and fdu entrie
+# (this was an old statement. We actually want to analyze other experiments)
+#
 # 2. User identifier - u0b7cf17da hex-encoded uuid value. 
 # 
 # All queries with a common user identifier value were from the same initial ad presentation.
 # 
-# 3. COuntry code - c13
-# 
+# 3. Country code - c13
 # 
 # The country where the end user is located. 13 is Country AU = Australia
 # The table of country codes is in TABLE 1.
@@ -43,17 +42,31 @@
 # 
 # The hex value of the origin AS - hex 4c5 is 1221
 # 
-# 5 - time of ad generation - s1730796660
+# 5. time of ad generation - s1730796660
 # 
 # unix timestamp value (seconds since 1 Jan 1970)
 # 
 # 
-# 6 - IPv4 address of client - i6e8d88e1
+# 6. IPv4 address of client - i6e8d88e1
 #
-# IF the ad was originally delivered using IPv4 (and many are not) then the
+# If the ad was originally delivered using IPv4 (and many are not) then the
 # ipv4 address of the client is encoded here in hex
 # 
 # 6e8d88e1 = 110.141.135.225
+#
+# 7. Results element in query names
+#
+# In some log lines, the query name includes the word "results" between the experiment ID and the user identifier:
+# 
+# 1730419200.001728 client 172.68.246.89#37826: query: 0du-results-uf8c998ed-c233-a1ef2-s1730419189-i00000000-0.am.dotnxdomain.net. IN DS -ED () 1914810962 0
+#
+# The javascript running on the client emits a "results" query when:
+#    1. the javascript has completed all tests in the fetched configuration
+#    2. every 10 seconds while the javascript is running if the user lets It run that long
+#
+# These result queries are not part of the regular resolution of the advertisement URL by the client, and should
+# not be counted as duplicates of the original query.
+# 
 
 import ipaddress
 from math import nan
@@ -76,6 +89,7 @@ class query_name_class:
         self.is_anomalous = False
         self.is_cretinous = False
         self.is_starquery = False
+        self.is_results = False
         self.invalid_query = ""
         self.query_experiment = ""
         self.query_user_id = ""
@@ -252,6 +266,7 @@ class rsv_log_line:
         self.is_anomalous = qn.is_anomalous
         self.is_cretinous = qn.is_cretinous
         self.is_starquery = qn.is_starquery
+        self.is_results = qn.is_results
         self.query_experiment = qn.query_experiment
         self.query_user_id = qn.query_user_id
         self.invalid_query = qn.invalid_query
@@ -291,6 +306,10 @@ class rsv_log_line:
                            q_edns = q_edns[:-2]
                        except:
                            pass
+                elif len(parts) >= 10 and len(parts[-1]) == 2 and \
+                    parts[-1].isalpha() and parts[-2].isdigit():
+                    # newer logs end with "<AS> <CC>": not part of EDNS; set_resolver_AS uses the BGP tables instead
+                    q_edns = q_edns[:-2]
                 # parse the EDNS data
                 delimiter = " "
                 self.query_edns = delimiter.join(q_edns)
@@ -308,7 +327,7 @@ class rsv_log_line:
     # - query time at most 10 second later than ad time
     # - rr_class = [ "odu" ]
     # - rr_types = [ "A", "AAAA" ]
-    # - is_results = False
+    # - is_results = False (results queries are not resolutions of the ad URL, see 7. above)
     # - query_ASes = [] (could be a specific set of ASes)
     def filter(self, query_delay=10, experiment=["0du"], rr_types=["A", "AAAA"], is_results=[False], check_dotnxdomain=False, query_ASes={}):
         filter_OK = True
