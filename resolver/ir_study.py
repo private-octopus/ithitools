@@ -58,7 +58,7 @@ def parse_resolver_in_file(day, file_name, ip2a4, ip2a6, as_names):
             print('\nCode generated an exception: %s' % (exc))
             print("Cannot parse:\n" + line + "\n")
             parsed = False
-        if parsed and x.query_experiment in exp_set and x.rr_type in rr_set:
+        if parsed and x.query_experiment in exp_set and x.rr_type in rr_set and not x.is_results:
             x.set_resolver_AS(ip2a4, ip2a6, as_names)
             if x.resolver_tag in open_set:
                 logged_AS = x.resolver_tag

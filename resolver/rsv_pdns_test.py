@@ -107,6 +107,18 @@ def test_out_of_order_first_time():
     ok &= check("first_time u1s", rel["u1s"] == 1, rel)
     return ok
 
+def test_results_ignored():
+    # "results" queries are reports from the client script, not resolutions of the ad URL.
+    results = log_line(T + 10, "0du", "00000012", 7922, T, resolver_ip="203.0.113.9").replace(
+        "0du-u00000012", "0du-results-u00000012").replace("-0.am.", "-10.am.")
+    lines = [ log_line(T, "0du", "00000012", 7922, T), results ]
+    nb, asns = run_log(lines, "0du")
+    ok = check("results events", nb == 1, nb)
+    a = asns.get("US-AS7922", {})
+    ok &= check("results providers", list(a.get("rr", {}).get("A", {}).get("providers", {}).keys()) == ["ISP4"], a)
+    ok &= check("results rel", a["rr"]["A"]["providers"]["ISP4"]["rel"]["u10s"] == 0, a)
+    return ok
+
 def test_midnight_drop():
     lines = [ log_line(MIDNIGHT + 12, "0duzx", "0000000f", 7922, MIDNIGHT + 10) ]
     nb, asns = run_log(lines, "0duzx")
@@ -145,7 +157,7 @@ def test_resolver_mapping():
 
 if __name__ == "__main__":
     tests = [ test_exp_tag_filter, test_uid_across_slices, test_out_of_order_first_time,
-              test_midnight_drop, test_resolver_mapping ]
+              test_midnight_drop, test_results_ignored, test_resolver_mapping ]
     nb_fail = 0
     for t in tests:
         if t():
