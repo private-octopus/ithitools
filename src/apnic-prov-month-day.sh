@@ -19,6 +19,13 @@ if [ -d $DAYDIR ]; then
 LIST=`ls $DAYDIR/*.bz2`
 TAG="$YY-$MM-$DD"
 python ./rsv_pdns_file.py $RES $TEMP $TAG $LIST
+# run the 0duzx experiment, only valid from 2026-12-05 on.
+# Its summary goes in the same folder, as prov-summary-0duzx-<date>.json.bz2
+if [ "$YY$MM$DD" -ge 20261205 ]; then
+TEMPZX="$RES/tmp-0duzx/"
+mkdir -p $TEMPZX
+python ./rsv_pdns_exp_file.py $RES $TEMPZX 0duzx $TAG $LIST
+fi
 else
 echo "No data yet in $DAYDIR"
 fi
