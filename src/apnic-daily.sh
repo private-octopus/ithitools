@@ -1,6 +1,11 @@
+# Download the APNIC logs of one day. wget reads the potaroo credentials from ~/.netrc
 Y=$1
 M=$2
 D=$3
+
+if [ ! -f ~/.netrc ]; then
+    echo "Missing ~/.netrc with the www.potaroo.net credentials"
+fi
 
 DY="/storage/ITHI/APNIC/$Y"
 mkdir -p $DY
@@ -25,7 +30,7 @@ do
         UF="$U/$X"
         if [ ! -f $X ]; then
             echo "Missing: $X"
-            wget -q --user octo --password OctoOcto $UF
+            wget -q $UF
         fi
     done
 done

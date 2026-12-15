@@ -153,7 +153,7 @@ if __name__ == "__main__":
         prov_bucket.load_json_file(output_file)
         prov_total.add_slice(prov_bucket)
 
-    summary_json_file = os.path.join(output_dir, "prov-summary-" + name_tag + ".json.bz2")
+    summary_json_file = os.path.join(output_dir, "prov-summary-" + exp_tag + "-" + name_tag + ".json.bz2")
     with bz2.open(summary_json_file,"wt") as F:
         prov_total.get_json(F, compact=False)
     print("Saved long summary in " + summary_json_file)
