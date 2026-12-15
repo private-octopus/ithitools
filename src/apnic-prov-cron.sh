@@ -18,7 +18,7 @@ echo "Processing previous month: $YY $MM (old: $M0)"
 M0=$MM
 fi
 # run the daily script
-~/prov-month-day.sh $YY $MM $DD
+~/apnic-prov-month-day.sh $YY $MM $DD
 # set TODAY to previous value
 TODAY=$(date -d "$TODAY -1 day" +%Y-%m-%d)
 done
